@@ -1,0 +1,136 @@
+
+import unittest
+
+from src.models import Process
+from src.module3_mlfq import mlfq_scheduling
+
+
+class TestMLFQScheduling(unittest.TestCase):
+
+    def test_single_process_completes_successfully(self):
+        process = Process("P1", 0, 5)
+        result = mlfq_scheduling([process])
+
+        self.assertEqual(result.algorithm, "MLFQ")
+        self.assertEqual(result.processes[0].remaining_time, 0)
+        self.assertEqual(result.processes[0].completion_time, 5)
+
+    def test_empty_process_list_returns_empty_schedule(self):
+        result = mlfq_scheduling([])
+
+        self.assertEqual(result.processes, [])
+        self.assertEqual(result.gantt_chart, [])
+        self.assertEqual(result.total_time, 0)
+        self.assertEqual(result.context_switches, 0)
+
+    def test_multiple_processes_are_scheduled(self):
+        processes = [
+            Process("P1", 0, 5),
+            Process("P2", 1, 3),
+        ]
+
+        result = mlfq_scheduling(processes)
+
+        completion_times = {
+            p.pid: p.completion_time for p in result.processes
+        }
+
+        self.assertEqual(completion_times, {
+            "P1": 9,
+            "P2": 11
+        })
+        self.assertTrue(
+            all(p.remaining_time == 0 for p in result.processes)
+        )
+        self.assertEqual(result.total_time, 11)
+
+    def test_completion_times_and_gantt_chart_are_correct(self):
+        processes = [
+            Process("P1", 0, 5),
+            Process("P2", 1, 3),
+        ]
+
+        result = mlfq_scheduling(processes)
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 2),
+            ("CS", 2, 3),
+            ("P2", 3, 5),
+            ("CS", 5, 6),
+            ("P1", 6, 9),
+            ("CS", 9, 10),
+            ("P2", 10, 11),
+        ])
+        self.assertEqual(result.total_time, 11)
+
+    def test_higher_priority_process_preempts_lower_priority_process(self):
+        processes = [
+            Process("P1", 0, 8),
+            Process("P2", 4, 1),
+        ]
+
+        result = mlfq_scheduling(processes)
+
+        completion_times = {
+            p.pid: p.completion_time for p in result.processes
+        }
+
+        self.assertEqual(completion_times, {
+            "P1": 11,
+            "P2": 6
+        })
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 4),
+            ("CS", 4, 5),
+            ("P2", 5, 6),
+            ("CS", 6, 7),
+            ("P1", 7, 11),
+        ])
+
+    def test_context_switch_cost_can_be_changed(self):
+        processes = [
+            Process("P1", 0, 1),
+            Process("P2", 0, 1),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            context_switch_cost=2
+        )
+
+        self.assertEqual(result.total_time, 4)
+        self.assertEqual(result.context_switches, 1)
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 1),
+            ("CS", 1, 3),
+            ("P2", 3, 4),
+        ])
+
+    def test_zero_context_switch_cost(self):
+        processes = [
+            Process("P1", 0, 1),
+            Process("P2", 0, 1),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            context_switch_cost=0
+        )
+
+        self.assertEqual(result.total_time, 2)
+        self.assertEqual(result.context_switches, 1)
+
+    def test_negative_context_switch_cost_is_rejected(self):
+        processes = [Process("P1", 0, 2)]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(
+                processes,
+                context_switch_cost=-1
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
