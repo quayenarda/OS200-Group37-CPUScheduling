@@ -208,6 +208,51 @@ class TestMLFQScheduling(unittest.TestCase):
         self.assertEqual(result.total_time, 6)
         self.assertEqual(result.context_switches, 0)
 
+    def test_process_is_demoted_from_queue0_to_queue1(self):
+        processes = [
+            Process("P1", 0, 5),
+            Process("P2", 2, 1),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            quantum1=2,
+            quantum2=4,
+            context_switch_cost=0
+        )
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 2),
+            ("P2", 2, 3),
+            ("P1", 3, 6),
+        ])
+
+        self.assertEqual(result.processes[0].completion_time, 6)
+        self.assertEqual(result.processes[1].completion_time, 3)
+
+    def test_process_is_demoted_from_queue1_to_queue2(self):
+        processes = [
+            Process("P1", 0, 9),
+            Process("P2", 6, 1),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            quantum1=2,
+            quantum2=4,
+            context_switch_cost=0
+        )
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 6),
+            ("P2", 6, 7),
+            ("P1", 7, 10),
+        ])
+
+        self.assertEqual(result.processes[0].completion_time, 10)
+        self.assertEqual(result.processes[1].completion_time, 7)
+
 
 if __name__ == "__main__":
     unittest.main()
+
