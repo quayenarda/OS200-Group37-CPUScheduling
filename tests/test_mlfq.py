@@ -134,8 +134,6 @@ class TestMLFQScheduling(unittest.TestCase):
                 context_switch_cost=-1
             )
 
-    # Additional input validation tests
-
     def test_zero_first_time_quantum_is_rejected(self):
         processes = [Process("P1", 0, 5)]
 
@@ -177,6 +175,38 @@ class TestMLFQScheduling(unittest.TestCase):
         self.assertEqual(process.remaining_time, 5)
         self.assertEqual(process.completion_time, 0)
         self.assertEqual(process.start_time, -1)
+
+    def test_cpu_idle_before_first_process_arrives(self):
+        processes = [
+            Process("P1", 3, 2)
+        ]
+
+        result = mlfq_scheduling(processes)
+
+        self.assertEqual(result.gantt_chart, [
+            ("IDLE", 0, 3),
+            ("P1", 3, 5),
+        ])
+
+        self.assertEqual(result.total_time, 5)
+        self.assertEqual(result.context_switches, 0)
+
+    def test_cpu_idle_between_process_arrivals(self):
+        processes = [
+            Process("P1", 0, 1),
+            Process("P2", 5, 1),
+        ]
+
+        result = mlfq_scheduling(processes)
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 1),
+            ("IDLE", 1, 5),
+            ("P2", 5, 6),
+        ])
+
+        self.assertEqual(result.total_time, 6)
+        self.assertEqual(result.context_switches, 0)
 
 
 if __name__ == "__main__":
