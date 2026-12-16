@@ -39,9 +39,11 @@ class TestMLFQScheduling(unittest.TestCase):
             "P1": 9,
             "P2": 11
         })
+
         self.assertTrue(
             all(p.remaining_time == 0 for p in result.processes)
         )
+
         self.assertEqual(result.total_time, 11)
 
     def test_completion_times_and_gantt_chart_are_correct(self):
@@ -61,6 +63,7 @@ class TestMLFQScheduling(unittest.TestCase):
             ("CS", 9, 10),
             ("P2", 10, 11),
         ])
+
         self.assertEqual(result.total_time, 11)
 
     def test_higher_priority_process_preempts_lower_priority_process(self):
@@ -130,6 +133,50 @@ class TestMLFQScheduling(unittest.TestCase):
                 processes,
                 context_switch_cost=-1
             )
+
+    # Additional input validation tests
+
+    def test_zero_first_time_quantum_is_rejected(self):
+        processes = [Process("P1", 0, 5)]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(processes, quantum1=0)
+
+    def test_zero_second_time_quantum_is_rejected(self):
+        processes = [Process("P1", 0, 5)]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(processes, quantum2=0)
+
+    def test_negative_arrival_time_is_rejected(self):
+        processes = [Process("P1", -1, 5)]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(processes)
+
+    def test_zero_burst_time_is_rejected(self):
+        processes = [Process("P1", 0, 0)]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(processes)
+
+    def test_duplicate_process_ids_are_rejected(self):
+        processes = [
+            Process("P1", 0, 5),
+            Process("P1", 1, 3),
+        ]
+
+        with self.assertRaises(ValueError):
+            mlfq_scheduling(processes)
+
+    def test_original_process_objects_are_not_modified(self):
+        process = Process("P1", 0, 5)
+
+        mlfq_scheduling([process])
+
+        self.assertEqual(process.remaining_time, 5)
+        self.assertEqual(process.completion_time, 0)
+        self.assertEqual(process.start_time, -1)
 
 
 if __name__ == "__main__":
