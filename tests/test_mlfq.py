@@ -252,7 +252,33 @@ class TestMLFQScheduling(unittest.TestCase):
         self.assertEqual(result.processes[0].completion_time, 10)
         self.assertEqual(result.processes[1].completion_time, 7)
 
+    def test_higher_priority_arrival_during_context_switch(self):
+        processes = [
+            Process("P1", 0, 6),
+            Process("P2", 2, 1),
+            Process("P3", 6, 1),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            quantum1=2,
+            quantum2=4,
+            context_switch_cost=2
+        )
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 2),
+            ("CS", 2, 4),
+            ("P2", 4, 5),
+            ("CS", 5, 9),
+            ("P3", 9, 10),
+            ("CS", 10, 12),
+            ("P1", 12, 16),
+        ])
+
+        self.assertEqual(result.total_time, 16)
+        self.assertEqual(result.context_switches, 3)
+
 
 if __name__ == "__main__":
     unittest.main()
-
