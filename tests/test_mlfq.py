@@ -279,6 +279,42 @@ class TestMLFQScheduling(unittest.TestCase):
         self.assertEqual(result.total_time, 16)
         self.assertEqual(result.context_switches, 3)
 
+    def test_remaining_quantum_is_preserved_after_preemption(self):
+        processes = [
+            Process("P1", 0, 12),
+            Process("P2", 6, 1),
+            Process("P3", 2, 3),
+        ]
+
+        result = mlfq_scheduling(
+            processes,
+            quantum1=2,
+            quantum2=4,
+            context_switch_cost=0
+        )
+
+        self.assertEqual(result.gantt_chart, [
+            ("P1", 0, 2),
+            ("P3", 2, 4),
+            ("P1", 4, 6),
+            ("P2", 6, 7),
+            ("P1", 7, 9),
+            ("P3", 9, 10),
+            ("P1", 10, 16),
+        ])
+
+        self.assertEqual(result.total_time, 16)
+
+        completion_times = {
+            p.pid: p.completion_time for p in result.processes
+        }
+
+        self.assertEqual(completion_times, {
+            "P1": 16,
+            "P2": 7,
+            "P3": 10
+        })
+
 
 if __name__ == "__main__":
     unittest.main()
